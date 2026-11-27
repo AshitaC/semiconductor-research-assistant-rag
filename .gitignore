@@ -1,1 +1,5 @@
 .env
+__pycache__/
+eval/results/
+eval/results_k8/
+*.pdf
