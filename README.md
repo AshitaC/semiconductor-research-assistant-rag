@@ -56,18 +56,66 @@ Upload PDFs, provide URLs, or load technical sources — then ask **high-level e
 4. Run: `streamlit run main.py`
 ---
 
+
 ##  Architecture
+
+```mermaid
+flowchart LR
+    subgraph UI["Streamlit Application"]
+        A["PDF uploads"]
+        B["URL inputs"]
+        C["Question & retrieval settings"]
+        D["Answer, sources & export"]
+    end
+
+    subgraph ING["Ingestion Pipeline"]
+        E["URL validation\nHTTP/HTTPS, private-IP & localhost checks"]
+        F["PDF loader\nPyPDFLoader"]
+        G["Web loader\nUnstructuredURLLoader"]
+        H["Fallback HTML extractor\nBeautifulSoup"]
+        I["Recursive chunking\n1000 chars / 150 overlap"]
+    end
+
+    subgraph RAG["Session RAG Core"]
+        J["HuggingFace embeddings"]
+        K[("ChromaDB\nin-memory vector store")]
+        L["Similarity retriever\nTop-k chunks"]
+        M["Prompt template\ngrounded semiconductor analyst"]
+        N["Groq LLM\nLlama/GPT-compatible model"]
+    end
+
+    subgraph STATE["Ephemeral Session State"]
+        O["Processed & failed sources"]
+        P["Vector store & LLM instances"]
+    end
+
+    subgraph EVAL["Offline Evaluation"]
+        Q["Golden dataset\n41 questions"]
+        R["Retrieval & answer metrics"]
+    end
+
+    A --> F
+    B --> E
+    E -->|"PDF"| F
+    E -->|"HTML"| G
+    G -->|"Primary extraction succeeds"| I
+    G -->|"Insufficient/failed"| H
+    H --> I
+    F --> I
+    I --> J --> K
+
+    C --> L
+    K --> L
+    L --> M --> N --> D
+    L -. "Retrieved source metadata" .-> D
+
+    K --- P
+    O --- P
+    Q -. "Uses process_inputs\nand generate_answer" .-> ING
+    Q -. "Uses process_inputs\nand generate_answer" .-> RAG
+    RAG -. "Generated answers & chunks" .-> R
 ```
-User Input (PDFs/URLs)
-    ↓
-Document Processing & Chunking
-    ↓
-Embedding Generation (all-MiniLM-L6-v2)
-    ↓
-ChromaDB Vector Store (In-Memory)
-    ↓
-Query → Retrieval → LLM (Groq) → Answer
-```
+
 ---
 ## Evaluation
 
