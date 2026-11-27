@@ -6,14 +6,14 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.38-FF4B4B)
 ![LangChain](https://img.shields.io/badge/LangChain-0.2-green)
-![Groq](https://img.shields.io/badge/LLM-Groq_Llama_3.3_70B-black)
+![Groq](https://img.shields.io/badge/LLM-Groq_gpt--oss--20b-black)
 ![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-306AFF)
 ![HuggingFace](https://img.shields.io/badge/Embeddings-HuggingFace-yellow)
 
 
 ##  **Overview**
 
-The **Semiconductor Research Assistant** is an advanced **RAG-based (Retrieval-Augmented Generation)** application designed for **semiconductor industry research**, combining the speed of **Groq Llama 3.3 70B**, the flexibility of **LangChain**, and the efficiency of **ChromaDB**.
+The **Semiconductor Research Assistant** is an advanced **RAG-based (Retrieval-Augmented Generation)** application designed for **semiconductor industry research**, combining the speed of **Groq_gpt--oss--20b**, the flexibility of **LangChain**, and the efficiency of **ChromaDB**.
 
 Upload PDFs, provide URLs, or load technical sources — then ask **high-level engineering, market, or fabrication-related questions** and get **precise, cited answers** instantly.
 
@@ -41,7 +41,7 @@ Upload PDFs, provide URLs, or load technical sources — then ask **high-level e
 * ##  Tech Stack
 
 - **Framework**: Streamlit
-- **LLM**: Groq (Llama 3.3 70B)
+- **LLM**: Groq (openai/gpt-oss-20b)
 - **Vector DB**: ChromaDB (in-memory)
 - **Embeddings**: HuggingFace Sentence Transformers
 - **Orchestration**: LangChain
@@ -69,6 +69,33 @@ ChromaDB Vector Store (In-Memory)
 Query → Retrieval → LLM (Groq) → Answer
 ```
 ---
+## Evaluation
+
+I evaluated the app on a golden set of **41 questions over 11 public HBM papers**:
+35 answerable questions, each with a reference answer, key facts and a verified
+evidence quote and page number, plus 6 trap questions the papers can't answer.
+`eval/run_eval.py` runs the app's own `process_inputs` and `generate_answer`,
+then scores every answer. The judge model (gpt-oss-120b) differs from the app's
+model (gpt-oss-20b), so the app doesn't grade itself.
+
+**Baseline (k = 5)**
+
+| Metric | Score | Method |
+|---|---|---|
+| Context recall (page / strict) | 0.67 / 0.44 | Cited page, or exact evidence quote, in the top-5 chunks |
+| Context precision (page / strict) | 0.49 / 0.35 | Rank-weighted share of relevant retrieved chunks |
+| Faithfulness | 0.83 | LLM judge checks each answer claim against the retrieved chunks |
+| Answer relevancy | 0.76 | Judge generates questions from the answer; embedding similarity to the original |
+| Answer correctness | 0.60 | Key facts present in the answer |
+| Trap questions refused | 6 / 6 | Declined every unanswerable question |
+
+**What it showed:** the model stays grounded (it refused every trap and rarely
+added unsupported claims), but retrieval is the bottleneck: the right page reached the model only two-thirds of the time. Next steps are a k sweep, smaller chunks and hybrid keyword + vector search, each measured
+against this baseline.
+
+The source PDFs are linked in eval/README.md.
+
+
 ##  Use Cases
 
 - Competitive analysis (compare TSMC vs Intel approaches)
@@ -91,7 +118,7 @@ Query → Retrieval → LLM (Groq) → Answer
 - [ ] Multi-turn conversations with memory
 - [ ] Advanced RAG techniques (re-ranking, query expansion)
 - [ ] Support for more document types (DOCX, HTML)
-- [ ] Evaluation metrics (RAGAS framework)
+- [ ] Retrieval improvements: k sweep, smaller chunks, hybrid search
 ---
 
 
