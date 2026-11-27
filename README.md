@@ -93,8 +93,6 @@ model (gpt-oss-20b), so the app doesn't grade itself.
 added unsupported claims), but retrieval is the bottleneck: the right page reached the model only two-thirds of the time. Next steps are a k sweep, smaller chunks and hybrid keyword + vector search, each measured
 against this baseline.
 
-The source PDFs are linked in eval/README.md.
-
 
 ##  Use Cases
 
